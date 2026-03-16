@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Caderno - Planejamento de Contratações e IA</title>
+    <!-- Tailwind CSS com o plugin de Tipografia para estilizar o conteúdo do editor -->
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <!-- FontAwesome para os ícones da barra de ferramentas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lime: {
+                            50: '#f7fee7',
+                            100: '#ecfccb',
+                            200: '#d9f99d',
+                            300: '#bef264',
+                            400: '#a3e635', // Verde Limão principal
+                            500: '#84cc16', // Verde Limão escuro (hover/bordas)
+                            600: '#65a30d',
+                            700: '#4d7c0f',
+                            800: '#3f6212',
+                            900: '#365314',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para o Editor */
+        #editorArea {
+            min-height: 60vh;
+            padding-bottom: 2rem;
+        }
+        #editorArea:empty:before {
+            content: attr(placeholder);
+            color: #9ca3af;
+            pointer-events: none;
+            display: block; /* For Firefox */
+        }
+        /* Esconder barra de rolagem mas manter funcionalidade na barra principal */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f7fee7; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bef264; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a3e635; 
+        }
+
+        /* Utilitário para ocultar scrollbar visualmente em áreas horizontais (smartphones) */
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scroll {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        .caixa-destaque {
+            border: 2px solid #84cc16;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background-color: #f7fee7;
+            margin: 1rem 0;
+            word-wrap: break-word;
+        }
+
+        /* Estilos específicos para a exportação de PDF */
+        @media print {
+            body * { visibility: hidden !important; }
+            #printArea, #printArea * { visibility: visible !important; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; z-index: 9999; background: white; padding: 20px;}
+            .print-page { page-break-after: always; margin-bottom: 2rem; }
+            .print-page h1 { font-size: 2.25rem; color: #4d7c0f; border-bottom: 2px solid #bef264; padding-bottom: 0.5rem; margin-bottom: 1.5rem; margin-top: 1rem; }
+            .print-page img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 font-sans h-[100dvh] flex overflow-hidden selection:bg-lime-200 relative z-0">
+
+    <!-- Fundo com Imagem e Máscara de Mesclagem -->
+    <div class="fixed inset-0 z-[-1] bg-lime-50">
+        <img src="https://i.ibb.co/pBZR5v5h/1773659696767.png" alt="Fundo" class="w-full h-full object-cover opacity-40 mix-blend-luminosity" />
+        <div class="absolute inset-0 bg-white/85 backdrop-blur-[4px]"></div>
+    </div>
+
+    <!-- Overlay escuro do Menu para Smartphones -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden transition-opacity backdrop-blur-sm" onclick="toggleSidebar()"></div>
+
+    <!-- Menu Lateral (Sidebar) Responsivo -->
+    <aside id="sidebar" class="absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out w-72 max-w-[85vw] border-r border-lime-200 bg-white/95 md:bg-white/50 backdrop-blur-md flex flex-col shadow-2xl md:shadow-sm z-30 h-full shrink-0">
+        <!-- Cabeçalho do Caderno -->
+        <div class="p-4 md:p-5 border-b border-lime-200 bg-white/40 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3">
+                <img src="https://i.ibb.co/pBZR5v5h/1773659696767.png" alt="Logo" class="w-10 h-10 md:w-12 md:h-12 object-contain drop-shadow-sm">
+                <div>
+                    <h1 class="text-base md:text-lg font-bold text-lime-700 leading-tight">Caderno de Estudos</h1>
+                    <p class="text-[9px] md:text-[10px] font-bold text-gray-500 mt-0.5 uppercase tracking-wider">Contratações Públicas & IA</p>
+                </div>
+            </div>
+            <!-- Botão de fechar (Apenas mobile) -->
+            <button onclick="toggleSidebar()" class="md:hidden text-gray-500 hover:text-lime-700 p-2">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Botões do Menu Lateral -->
+        <div class="p-4 flex flex-col gap-2 shrink-0">
+            <button onclick="addPage()" class="w-full bg-lime-400 hover:bg-lime-500 text-lime-950 font-bold py-2 md:py-2.5 px-4 rounded-lg shadow transition duration-200 flex items-center justify-center gap-2 text-sm">
+                <i class="fa-solid fa-plus"></i> Nova Página
+            </button>
+            <div class="flex gap-2 w-full">
+                <button onclick="saveToLocal()" class="w-1/2 bg-white border border-lime-300 hover:bg-lime-50 text-lime-800 font-bold py-2 px-2 rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-1.5 text-xs">
+                    <i class="fa-solid fa-save"></i> Guardar
+                </button>
+                <button onclick="openExportModal()" class="w-1/2 bg-white border border-blue-300 hover:bg-blue-50 text-blue-800 font-bold py-2 px-2 rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-1.5 text-xs" title="Exportar para colocar no código da hospedagem">
+                    <i class="fa-solid fa-code"></i> Código
+                </button>
+            </div>
+            <button onclick="exportUnifiedPDF()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-4 rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-2 text-sm">
+                <i class="fa-solid fa-file-pdf"></i> Exportar PDF
+            </button>
+        </div>
+
+        <!-- Lista de Páginas -->
+        <div class="flex-1 overflow-y-auto p-2">
+            <ul id="pageList" class="space-y-1">
+                <!-- Páginas injetadas via JS -->
+            </ul>
+        </div>
+        
+        <!-- Rodapé do menu -->
+        <div class="p-3 md:p-4 text-[10px] md:text-xs text-center text-gray-400 border-t border-lime-100 shrink-0">
+            Modo Edição / Local Storage
+        </div>
+    </aside>
+
+    <!-- Área Principal de Conteúdo -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 relative h-[100dvh] bg-transparent">
+        
+        <!-- Header Mobile (Hambúrguer) -->
+        <div class="md:hidden flex items-center justify-between p-3 border-b border-lime-200 bg-white/85 backdrop-blur-md z-10 shrink-0">
+            <button onclick="toggleSidebar()" class="text-lime-700 hover:bg-lime-100 p-2 rounded-lg transition-colors">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+            <span class="font-bold text-lime-800 text-sm truncate px-2" id="mobilePageTitle">Nenhuma página</span>
+            <div class="w-8"></div> <!-- Espaçador para centralizar o título -->
+        </div>
+
+        <!-- Estado Vazio (Nenhuma página selecionada) -->
+        <div id="emptyState" class="absolute inset-0 top-[57px] md:top-0 flex flex-col items-center justify-center text-gray-600 z-0 bg-white/40 backdrop-blur-sm px-6 text-center">
+            <i class="fa-solid fa-book-open text-5xl md:text-6xl text-lime-500 opacity-80 mb-4"></i>
+            <p class="text-base md:text-lg font-medium drop-shadow-sm">Selecione ou crie uma página no menu ao lado.</p>
+            <button onclick="toggleSidebar()" class="mt-6 md:hidden px-4 py-2 bg-lime-200 text-lime-800 font-bold rounded-lg shadow-sm">
+                Abrir Menu
+            </button>
+        </div>
+
+        <!-- Container do Editor -->
+        <div id="editorContainer" class="hidden flex flex-col flex-1 min-h-0 w-full opacity-0 transition-opacity duration-300 relative z-0">
+            
+            <!-- Barra de Ferramentas Fixa no Topo (Scrollável no Mobile) -->
+            <div class="border-b border-gray-200 bg-white/85 backdrop-blur-md px-3 md:px-6 py-2 md:py-3 flex items-center gap-1.5 md:gap-2 shadow-sm overflow-x-auto hide-scroll shrink-0 w-full">
+                <!-- Estilos de Fonte -->
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('bold')" title="Negrito (Ctrl+B)"><i class="fa-solid fa-bold"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('italic')" title="Itálico (Ctrl+I)"><i class="fa-solid fa-italic"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('underline')" title="Sublinhado (Ctrl+U)"><i class="fa-solid fa-underline"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('strikeThrough')" title="Tachado"><i class="fa-solid fa-strikethrough"></i></button>
+                
+                <div class="w-px h-6 bg-gray-300 mx-1 shrink-0"></div>
+
+                <!-- Títulos -->
+                <button class="toolbar-btn shrink-0 px-2 h-8 rounded hover:bg-lime-200 text-gray-700 font-bold transition" onclick="formatDoc('formatBlock', 'H1')" title="Título 1">H1</button>
+                <button class="toolbar-btn shrink-0 px-2 h-8 rounded hover:bg-lime-200 text-gray-700 font-bold transition" onclick="formatDoc('formatBlock', 'H2')" title="Título 2">H2</button>
+                <button class="toolbar-btn shrink-0 px-2 h-8 rounded hover:bg-lime-200 text-gray-700 transition" onclick="formatDoc('formatBlock', 'P')" title="Parágrafo"><i class="fa-solid fa-paragraph"></i></button>
+
+                <div class="w-px h-6 bg-gray-300 mx-1 shrink-0"></div>
+
+                <!-- Listas e Alinhamento -->
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('insertUnorderedList')" title="Lista com marcadores"><i class="fa-solid fa-list-ul"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('insertOrderedList')" title="Lista numerada"><i class="fa-solid fa-list-ol"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('justifyLeft')" title="Alinhar à esquerda"><i class="fa-solid fa-align-left"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('justifyCenter')" title="Centralizar"><i class="fa-solid fa-align-center"></i></button>
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-lime-200 text-gray-700 transition flex items-center justify-center" onclick="formatDoc('justifyFull')" title="Justificar"><i class="fa-solid fa-align-justify"></i></button>
+
+                <div class="w-px h-6 bg-gray-300 mx-1 shrink-0"></div>
+
+                <!-- Funcionalidades Especiais -->
+                <button class="toolbar-btn shrink-0 flex items-center gap-1 px-3 h-8 border border-lime-400 bg-lime-50 rounded hover:bg-lime-200 text-lime-700 transition font-medium text-xs md:text-sm whitespace-nowrap" onclick="addBorderBox()" title="Envolver texto selecionado em uma caixa com borda">
+                    <i class="fa-regular fa-square"></i> <span class="hidden sm:inline">Adicionar Borda</span>
+                </button>
+
+                <button class="toolbar-btn shrink-0 flex items-center gap-1 px-3 h-8 bg-purple-100 border border-purple-300 rounded hover:bg-purple-200 text-purple-700 transition font-medium text-xs md:text-sm whitespace-nowrap ml-1 md:ml-2" onclick="openAIModal()" title="Gerar Imagem ou SmartArt com IA">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">IA Mágica</span>
+                </button>
+                
+                <button class="toolbar-btn shrink-0 w-8 h-8 rounded hover:bg-red-100 text-red-500 transition ml-auto flex items-center justify-center" onclick="formatDoc('removeFormat')" title="Limpar Formatação"><i class="fa-solid fa-eraser"></i></button>
+            </div>
+
+            <!-- Área de Edição (Scrollable) -->
+            <div class="flex-1 overflow-y-auto pb-24 md:pb-32 w-full">
+                <div class="max-w-4xl mx-auto w-full px-5 sm:px-8 pt-6 md:pt-10">
+                    <!-- Título da Página (Editável) -->
+                    <input type="text" id="pageTitle" 
+                        class="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800 border-none focus:outline-none focus:ring-0 mb-4 md:mb-6 w-full placeholder-gray-300 bg-transparent break-words" 
+                        placeholder="Título da Página sem nome"
+                        oninput="updateCurrentPageTitle(this.value)">
+                    
+                    <!-- Linha decorativa verde limão -->
+                    <div class="w-16 md:w-20 h-1.5 bg-lime-400 mb-6 md:mb-8 rounded-full"></div>
+
+                    <!-- Conteúdo Editável -->
+                    <div id="editorArea" 
+                        class="prose prose-sm sm:prose-base md:prose-lg prose-lime max-w-none focus:outline-none break-words" 
+                        contenteditable="true" 
+                        placeholder="Comece a digitar o conteúdo do seu curso aqui..."
+                        oninput="saveCurrentPageContent()">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Exportação do Código -->
+    <div id="exportModal" class="fixed inset-0 bg-black/60 z-[70] hidden flex items-center justify-center backdrop-blur-sm px-4">
+        <div class="bg-white rounded-xl shadow-2xl p-5 md:p-6 w-full max-w-3xl flex flex-col max-h-[90vh]">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2 flex items-center gap-2"><i class="fa-solid fa-code text-blue-600"></i> Exportar Dados para Hospedagem</h2>
+            <p class="text-xs md:text-sm text-gray-500 mb-4">Copie o código abaixo e cole no seu arquivo HTML substituindo a variável <code class="bg-gray-100 px-1 rounded text-pink-600">let pages = [...]</code>. Assim o site carregará todas as suas páginas direto do código, sem precisar de banco de dados.</p>
+            
+            <textarea id="exportTextarea" class="w-full flex-1 border border-gray-300 rounded-lg p-3 font-mono text-xs bg-gray-50 focus:outline-none mb-4 resize-none overflow-y-auto" readonly></textarea>
+            
+            <div class="flex justify-end gap-3 mt-auto pt-2 shrink-0">
+                <button onclick="closeExportModal()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition font-medium text-xs md:text-sm">Fechar</button>
+                <button onclick="copyExportCode()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition font-medium shadow-md text-xs md:text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-copy"></i> Copiar Código
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Geração IA -->
+    <div id="aiModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center backdrop-blur-sm px-4">
+        <div class="bg-white rounded-xl shadow-2xl p-5 md:p-6 w-full max-w-lg">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Assistente de IA para Criação</h2>
+            <p class="text-xs md:text-sm text-gray-500 mb-4">A IA irá gerar uma ilustração e inseri-la automaticamente no seu caderno.</p>
+            
+            <textarea id="aiPrompt" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-purple-400 focus:outline-none mb-4 resize-none h-20 md:h-24 text-sm" placeholder="Ex: Um diagrama explicativo sobre o fluxo de compras públicas..."></textarea>
+            
+            <div class="mb-6">
+                <label class="block text-xs md:text-sm font-medium text-gray-700 mb-2">Formato da Arte:</label>
+                <select id="aiType" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-purple-400 focus:outline-none bg-white text-sm">
+                    <option value="image">Ilustração / Imagem Dinâmica</option>
+                    <option value="smartart">SmartArt / Infográfico Vetorial</option>
+                    <option value="bw">Design Fotográfico Preto e Branco (Personalizado)</option>
+                </select>
+            </div>
+
+            <div id="aiLoading" class="hidden flex-col items-center justify-center mb-4 text-purple-600">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl md:text-3xl mb-2"></i>
+                <span class="text-xs md:text-sm font-medium">A conjurar os pixéis... Por favor aguarde.</span>
+            </div>
+
+            <div class="flex justify-end gap-3" id="aiButtons">
+                <button onclick="closeAIModal()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition font-medium text-xs md:text-sm">Cancelar</button>
+                <button onclick="generateAIContent()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition font-medium shadow-md text-xs md:text-sm">Gerar e Inserir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Eliminar -->
+    <div id="confirmDeleteModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center backdrop-blur-sm px-4">
+        <div class="bg-white rounded-xl shadow-2xl p-5 md:p-6 w-full max-w-sm text-center">
+            <div class="w-14 h-14 md:w-16 md:h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl md:text-3xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2">Eliminar Página?</h2>
+            <p class="text-xs md:text-sm text-gray-500 mb-6">Esta ação não poderá ser desfeita. Tem a certeza de que deseja continuar?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="cancelDelete()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition font-medium text-xs md:text-sm">Cancelar</button>
+                <button onclick="confirmDelete()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition font-medium shadow-md text-xs md:text-sm">Sim, Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container de Notificações (Toasts) -->
+    <div id="toastContainer" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 z-[80] flex flex-col gap-2 pointer-events-none items-center md:items-end"></div>
+
+    <script>
+        // Estado da Aplicação (Este é o array que será exportado para hospedagem estática)
+        let pages = [
+            {
+                id: 1,
+                title: "1. Introdução ao Curso",
+                content: "<h2>O papel da IA no Planejamento</h2><p>O <strong>planejamento de contratações públicas</strong> é a fase mais crucial de um processo licitatório. A utilização da <em>Inteligência Artificial</em> (IA) surge como uma ferramenta revolucionária para otimizar a elaboração de Estudos Técnicos Preliminares (ETP) e Termos de Referência (TR).</p><div class=\"caixa-destaque\"><strong>Objetivo principal:</strong> Reduzir o tempo gasto com tarefas burocráticas e focar na análise estratégica da contratação.</div><ul><li>Automação da pesquisa de preços</li><li>Análise de riscos baseada em dados históricos</li><li>Geração assistida de minutas</li></ul><p><br></p>"
+            }
+        ];
+        
+        let activePageId = null;
+        const LOCAL_STORAGE_KEY = 'caderno_ia_pages_pt';
+        let pageToDelete = null;
+
+        // Elementos do DOM
+        const pageListEl = document.getElementById('pageList');
+        const editorContainer = document.getElementById('editorContainer');
+        const emptyState = document.getElementById('emptyState');
+        const pageTitleInput = document.getElementById('pageTitle');
+        const editorArea = document.getElementById('editorArea');
+        const mobilePageTitle = document.getElementById('mobilePageTitle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        // Lógica de Toggle do Sidebar Mobile
+        function toggleSidebar() {
+            sidebar.classList.toggle('-translate-x-full');
+            if (sidebarOverlay.classList.contains('hidden')) {
+                sidebarOverlay.classList.remove('hidden');
+            } else {
+                sidebarOverlay.classList.add('hidden');
+            }
+        }
+
+        // Carregar do LocalStorage (Apenas lê do localstorage se houver dados salvos lá)
+        function loadFromLocal() {
+            const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (saved) {
+                try {
+                    pages = JSON.parse(saved);
+                } catch (e) {
+                    console.error("Erro ao carregar dados locais", e);
+                }
+            }
+        }
+
+        // Guardar no LocalStorage
+        function saveToLocal(silent = false) {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(pages));
+            if (!silent) showToast('Caderno guardado localmente (no seu navegador)!', 'success');
+        }
+
+        // --- EXPORTAR CÓDIGO (NOVIDADE) ---
+        function openExportModal() {
+            // Formata o array 'pages' como uma string de código JavaScript
+            const pagesCodeStr = `let pages = ${JSON.stringify(pages, null, 4)};`;
+            document.getElementById('exportTextarea').value = pagesCodeStr;
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        function copyExportCode() {
+            const textarea = document.getElementById('exportTextarea');
+            textarea.select();
+            // Utilizando execCommand para compatibilidade com o iframe e garantir cópia em todos os ambientes
+            document.execCommand('copy');
+            // Remove a seleção visual
+            window.getSelection().removeAllRanges();
+            showToast("Código copiado! Cole no seu arquivo HTML.", "success");
+        }
+
+        // Sistema de Notificações
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-lime-600' : 'bg-gray-800';
+            const icon = type === 'error' ? 'fa-triangle-exclamation' : type === 'success' ? 'fa-check-circle' : 'fa-info-circle';
+            
+            toast.className = `${bg} text-white px-4 md:px-5 py-2 md:py-3 rounded-lg shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-3 pointer-events-auto max-w-sm w-full md:w-auto text-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Trigger da animação de entrada
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            
+            // Saída
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Inicialização
+        function init() {
+            loadFromLocal();
+            renderPageList();
+            if (pages.length > 0) {
+                selectPage(pages[0].id);
+            }
+        }
+
+        // Renderiza o menu lateral
+        function renderPageList() {
+            pageListEl.innerHTML = '';
+            pages.forEach(page => {
+                const li = document.createElement('li');
+                const isActive = page.id === activePageId;
+                const pageTitleText = page.title || 'Página sem nome';
+                
+                li.className = `
+                    cursor-pointer p-3 rounded-lg text-sm font-medium transition-colors
+                    flex items-center gap-3 mb-1
+                    ${isActive 
+                        ? 'bg-lime-200 text-lime-900 border-l-4 border-lime-500' 
+                        : 'text-gray-600 hover:bg-lime-100 border-l-4 border-transparent hover:border-lime-300'}
+                `;
+                
+                li.innerHTML = `
+                    <i class="fa-regular fa-file-lines text-lime-600 shrink-0"></i>
+                    <span class="truncate flex-1">${pageTitleText}</span>
+                    <button onclick="deletePage(event, ${page.id})" class="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 p-1">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                // Adiciona classe group para o botão de deletar aparecer no hover
+                li.classList.add('group'); 
+                
+                li.onclick = () => selectPage(page.id);
+                pageListEl.appendChild(li);
+            });
+        }
+
+        // Seleciona uma página para editar
+        function selectPage(id) {
+            activePageId = id;
+            const page = pages.find(p => p.id === id);
+            
+            if (page) {
+                // Atualiza UI
+                emptyState.classList.add('hidden');
+                editorContainer.classList.remove('hidden');
+                // Pequeno truque para animar a opacidade
+                setTimeout(() => editorContainer.classList.remove('opacity-0'), 10);
+                
+                // Carrega dados
+                pageTitleInput.value = page.title;
+                editorArea.innerHTML = page.content;
+                mobilePageTitle.textContent = page.title || 'Página sem nome';
+                
+                // Fechar sidebar em mobile após selecionar
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('-translate-x-full');
+                    sidebarOverlay.classList.add('hidden');
+                }
+            } else {
+                showEmptyState();
+            }
+            renderPageList();
+        }
+
+        // Mostra estado vazio
+        function showEmptyState() {
+            activePageId = null;
+            emptyState.classList.remove('hidden');
+            editorContainer.classList.add('hidden');
+            editorContainer.classList.add('opacity-0');
+            mobilePageTitle.textContent = 'Nenhuma página';
+        }
+
+        // Adiciona nova página
+        function addPage() {
+            const newId = Date.now();
+            const newPage = {
+                id: newId,
+                title: "",
+                content: ""
+            };
+            pages.push(newPage);
+            saveToLocal(true); // Auto-guardar
+            selectPage(newId);
+            
+            // Pequeno delay para permitir a renderização da tela mobile antes do focus
+            setTimeout(() => { pageTitleInput.focus(); }, 100);
+            
+            showToast("Nova página criada.", "info");
+        }
+
+        // Deleta página (Abre o Modal)
+        function deletePage(event, id) {
+            event.stopPropagation(); // Impede de selecionar a página ao clicar na lixeira
+            pageToDelete = id;
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+        }
+
+        // Funções do Modal de Confirmação
+        function confirmDelete() {
+            if (pageToDelete) {
+                pages = pages.filter(p => p.id !== pageToDelete);
+                saveToLocal(true); // Auto-guardar após eliminar
+                if (activePageId === pageToDelete) {
+                    if (pages.length > 0) {
+                        selectPage(pages[0].id);
+                    } else {
+                        showEmptyState();
+                        renderPageList();
+                    }
+                } else {
+                    renderPageList();
+                }
+                showToast("Página eliminada.", "success");
+            }
+            cancelDelete();
+        }
+
+        function cancelDelete() {
+            pageToDelete = null;
+            document.getElementById('confirmDeleteModal').classList.add('hidden');
+        }
+
+        // Atualiza o título (chamado ao digitar no input do título)
+        function updateCurrentPageTitle(newTitle) {
+            if (!activePageId) return;
+            const page = pages.find(p => p.id === activePageId);
+            if (page) {
+                page.title = newTitle;
+                mobilePageTitle.textContent = newTitle || 'Página sem nome';
+                renderPageList(); // Atualiza o menu lateral em tempo real
+                saveToLocal(true); // Auto-guardar
+            }
+        }
+
+        // Atualiza o conteúdo (chamado ao digitar no editor)
+        function saveCurrentPageContent() {
+            if (!activePageId) return;
+            const page = pages.find(p => p.id === activePageId);
+            if (page) {
+                page.content = editorArea.innerHTML;
+                saveToLocal(true); // Auto-guardar
+            }
+        }
+
+        // --- FUNÇÕES DA BARRA DE FERRAMENTAS (WYSIWYG) ---
+
+        // Executa comandos nativos de formatação
+        function formatDoc(cmd, value=null) {
+            editorArea.focus(); // Garante que o foco está no editor
+            document.execCommand(cmd, false, value);
+            saveCurrentPageContent();
+        }
+
+        // Função especial solicitada: Adicionar Bordas (Caixa de destaque)
+        function addBorderBox() {
+            editorArea.focus();
+            const selection = window.getSelection();
+            
+            if (selection.rangeCount > 0 && selection.toString().trim() !== '') {
+                // Se houver texto selecionado, envolve na caixa de borda limão
+                const text = selection.toString();
+                // Usa insertHTML para criar a div formatada
+                const html = `<div class="caixa-destaque">${text}</div><p><br></p>`;
+                document.execCommand('insertHTML', false, html);
+            } else {
+                // Se não houver seleção, insere uma caixa vazia
+                const html = `<div class="caixa-destaque">Digite seu texto em destaque aqui...</div><p><br></p>`;
+                document.execCommand('insertHTML', false, html);
+            }
+            saveCurrentPageContent();
+        }
+
+        // Previne que a tecla Tab saia do editor e adiciona espaçamento
+        editorArea.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                document.execCommand('insertHTML', false, '&#160;&#160;&#160;&#160;');
+            }
+        });
+
+        // --- GERAÇÃO DE PDF UNIFICADO ---
+        function exportUnifiedPDF() {
+            if (pages.length === 0) {
+                showToast("Não há páginas para exportar.", "error");
+                return;
+            }
+            
+            showToast("A preparar o PDF unificado...", "info");
+            
+            // Cria a área de impressão dinamicamente (se não existir)
+            let printArea = document.getElementById('printArea');
+            if (!printArea) {
+                printArea = document.createElement('div');
+                printArea.id = 'printArea';
+                document.body.appendChild(printArea);
+            }
+            printArea.innerHTML = ''; // Limpar conteúdos anteriores
+            
+            // Popular com todas as páginas em sequência
+            pages.forEach(page => {
+                const pageDiv = document.createElement('div');
+                pageDiv.className = 'print-page prose prose-lime max-w-none';
+                pageDiv.innerHTML = `<h1>${page.title || 'Página Sem Título'}</h1>${page.content}`;
+                printArea.appendChild(pageDiv);
+            });
+            
+            // Disparar o comando de impressão do browser
+            setTimeout(() => {
+                window.print();
+            }, 600);
+        }
+
+        // --- INTEGRAÇÃO COM IA PARA ARTE ---
+        let savedRange = null; // Para guardar a posição onde a imagem será inserida
+
+        function openAIModal() {
+            editorArea.focus();
+            const sel = window.getSelection();
+            if (sel.rangeCount > 0) {
+                savedRange = sel.getRangeAt(0); // Guardar seleção/cursor
+            }
+            document.getElementById('aiModal').classList.remove('hidden');
+        }
+
+        function closeAIModal() {
+            document.getElementById('aiModal').classList.add('hidden');
+            document.getElementById('aiPrompt').value = ''; // Limpar texto
+        }
+
+        async function generateAIContent() {
+            const promptInput = document.getElementById('aiPrompt').value.trim();
+            if (!promptInput) {
+                showToast("Por favor, descreva a imagem ou diagrama que deseja gerar.", "error");
+                return;
+            }
+
+            const type = document.getElementById('aiType').value;
+            let finalPrompt = promptInput;
+            
+            // Adicionar diretrizes contextuais ao prompt para orientar a IA. (Especificações guardadas de Preto e Branco mantidas)
+            if (type === 'smartart') {
+                finalPrompt += ", clean professional vector infographic diagram, corporate presentation style, minimalist layout, logical structure, simple flat shapes, white background, strictly NO text or words.";
+            } else if (type === 'bw') {
+                finalPrompt += ", striking black and white photographic design, highly detailed, dramatic chiaroscuro lighting, artistic masterpiece.";
+            } else {
+                finalPrompt += ", high quality illustration, modern style, clean background.";
+            }
+
+            // Ativar visual de Loading
+            document.getElementById('aiButtons').classList.add('hidden');
+            document.getElementById('aiLoading').classList.remove('hidden');
+            document.getElementById('aiLoading').classList.add('flex');
+
+            // Preparação da API - O ambiente seguro irá injetar a chave.
+            const apiKey = ""; 
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            
+            // Objeto para evitar que o proxy bloqueie (Erro 403)
+            const payload = {
+                instances: { prompt: finalPrompt },
+                parameters: { sampleCount: 1 }
+            };
+
+            let response;
+            let success = false;
+            // Exponential backoff para resolver falhas intermitentes
+            const retryDelays = [1000, 2000, 4000, 8000, 16000];
+
+            for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+                try {
+                    response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        success = true;
+                        break;
+                    }
+                } catch (e) {
+                    // Falha de rede. Vamos engolir este erro silenciosamente e tentar de novo.
+                }
+
+                if (attempt < retryDelays.length) {
+                    await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+                }
+            }
+
+            try {
+                if (!success || !response) {
+                    throw new Error(`O serviço de IA falhou (Status: ${response ? response.status : 'Desconhecido'})`);
+                }
+
+                const data = await response.json();
+                
+                if (data.predictions && data.predictions.length > 0) {
+                    const base64Image = data.predictions[0].bytesBase64Encoded;
+                    const imgSrc = `data:image/png;base64,${base64Image}`;
+                    
+                    // Restaurar cursor no editor
+                    editorArea.focus();
+                    const sel = window.getSelection();
+                    if (savedRange) {
+                        sel.removeAllRanges();
+                        sel.addRange(savedRange);
+                    }
+                    
+                    // Inserir imagem e garantir que fica visualmente adaptada e com quebras de linha
+                    const imgHtml = `<p><br></p><div style="text-align: center; margin: 1.5rem 0;"><img src="${imgSrc}" alt="IA Generated Art" style="border-radius: 0.5rem; max-height: 400px; max-width: 100%; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin: 0 auto; border: 2px solid #bef264;" /></div><p><br></p>`;
+                    document.execCommand('insertHTML', false, imgHtml);
+                    
+                    saveCurrentPageContent();
+                    showToast("Arte criada e inserida com sucesso!", "success");
+                } else {
+                    showToast("A IA não retornou nenhuma imagem para este prompt.", "error");
+                }
+
+            } catch (error) {
+                console.error("Erro na integração IA:", error);
+                showToast("Erro ao comunicar com a Inteligência Artificial.", "error");
+            } finally {
+                // Restaurar Modal UI
+                document.getElementById('aiLoading').classList.add('hidden');
+                document.getElementById('aiLoading').classList.remove('flex');
+                document.getElementById('aiButtons').classList.remove('hidden');
+                closeAIModal();
+            }
+        }
+
+        // Inicia a aplicação
+        window.onload = init;
+
+    </script>
+</body>
+</html>
